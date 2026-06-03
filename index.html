@@ -1,0 +1,783 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>夸夸宠物 v1</title>
+<style>
+body {
+  margin: 0;
+  font-family: system-ui, "PingFang SC", "Microsoft YaHei", sans-serif;
+  background: #faf6f0;
+  color: #3a352f;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  padding: 24px 16px;
+  box-sizing: border-box;
+}
+.top-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  margin-bottom: 8px;
+}
+.header-wrap {
+  width: 100%;
+  max-width: 320px;
+  margin-bottom: 24px;
+}
+.api-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  width: 100%;
+}
+#apiKeyInput {
+  flex: 1;
+  min-width: 120px;
+  padding: 5px 8px;
+  font-size: 12px;
+  border: 1px solid #e8dfd4;
+  border-radius: 8px;
+  background: #fff;
+  color: #3a352f;
+  outline: none;
+  font-family: inherit;
+}
+#apiKeyInput:focus {
+  border-color: #c9bfb2;
+}
+#apiKeySave,
+#apiKeyClear {
+  font-size: 12px;
+  padding: 5px 10px;
+  border: 1px solid #d4cbc0;
+  border-radius: 8px;
+  background: #fff;
+  color: #8a837a;
+  cursor: pointer;
+  font-family: inherit;
+}
+#apiKeySave:hover,
+#apiKeyClear:hover {
+  background: #f5f0ea;
+  color: #6f685f;
+}
+#apiKeyStatus {
+  font-size: 12px;
+  color: #6b9e7a;
+  width: 100%;
+  min-height: 16px;
+}
+#praiseCount {
+  font-size: 13px;
+  color: #8a837a;
+  margin: 0;
+}
+#retestBtn {
+  font-size: 12px;
+  padding: 4px 10px;
+  border: 1px solid #d4cbc0;
+  border-radius: 8px;
+  background: #fff;
+  color: #8a837a;
+  cursor: pointer;
+  font-family: inherit;
+  display: none;
+}
+#retestBtn:hover {
+  background: #f5f0ea;
+  color: #6f685f;
+}
+#quizOverlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: #faf6f0;
+  z-index: 100;
+  overflow-y: auto;
+  padding: 32px 16px;
+  box-sizing: border-box;
+}
+#quizOverlay.show {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.quiz-card {
+  width: 100%;
+  max-width: 420px;
+}
+.quiz-title {
+  font-size: 18px;
+  font-weight: 500;
+  margin: 0 0 6px;
+  text-align: center;
+}
+.quiz-hint {
+  font-size: 13px;
+  color: #8a837a;
+  margin: 0 0 28px;
+  text-align: center;
+}
+.quiz-q {
+  margin-bottom: 22px;
+}
+.quiz-q-num {
+  font-size: 12px;
+  color: #8a837a;
+  margin: 0 0 6px;
+}
+.quiz-q-text {
+  font-size: 15px;
+  font-weight: 500;
+  margin: 0 0 10px;
+  line-height: 1.45;
+}
+.quiz-opts {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.quiz-opt {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: 10px 12px;
+  font-size: 14px;
+  line-height: 1.4;
+  border: 2px solid #e8dfd4;
+  border-radius: 10px;
+  background: #fff;
+  color: #3a352f;
+  cursor: pointer;
+  font-family: inherit;
+}
+.quiz-opt:hover {
+  border-color: #c9bfb2;
+}
+.quiz-opt.selected {
+  border-color: #7e858d;
+  background: #f0eeeb;
+}
+#quizConfirm {
+  display: block;
+  width: 100%;
+  margin-top: 8px;
+  padding: 12px;
+  font-size: 15px;
+  border: none;
+  border-radius: 10px;
+  background: #7e858d;
+  color: #fff;
+  cursor: pointer;
+  font-family: inherit;
+}
+#quizConfirm:disabled {
+  background: #c9bfb2;
+  cursor: not-allowed;
+}
+#quizConfirm:not(:disabled):hover {
+  background: #6a7179;
+}
+.main {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  max-width: 320px;
+}
+#bubble {
+  display: none;
+  background: #fff;
+  border: 2px solid #e8dfd4;
+  border-radius: 16px;
+  padding: 12px 16px;
+  font-size: 15px;
+  line-height: 1.55;
+  color: #3a352f;
+  margin-bottom: 12px;
+  max-width: 100%;
+  box-sizing: border-box;
+  position: relative;
+  box-shadow: 0 2px 8px rgba(58, 53, 47, 0.08);
+}
+#bubble::after {
+  content: "";
+  position: absolute;
+  bottom: -10px;
+  left: 50%;
+  transform: translateX(-50%);
+  border: 6px solid transparent;
+  border-top-color: #fff;
+}
+#bubble::before {
+  content: "";
+  position: absolute;
+  bottom: -13px;
+  left: 50%;
+  transform: translateX(-50%);
+  border: 7px solid transparent;
+  border-top-color: #e8dfd4;
+}
+.bubble-offline {
+  font-size: 12px;
+  color: #8a837a;
+  margin: 8px 0 0;
+}
+.stage {
+  width: 200px;
+  height: 240px;
+  perspective: 640px;
+  cursor: pointer;
+}
+.tilt {
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transition: transform 0.5s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.input-row {
+  display: flex;
+  gap: 8px;
+  margin-top: 20px;
+  width: 100%;
+}
+#todo {
+  flex: 1;
+  padding: 10px 12px;
+  font-size: 15px;
+  border: 2px solid #e8dfd4;
+  border-radius: 10px;
+  background: #fff;
+  color: #3a352f;
+  outline: none;
+  font-family: inherit;
+}
+#todo:focus {
+  border-color: #c9bfb2;
+}
+#tellBtn {
+  padding: 10px 16px;
+  font-size: 15px;
+  border: none;
+  border-radius: 10px;
+  background: #7e858d;
+  color: #fff;
+  cursor: pointer;
+  font-family: inherit;
+  white-space: nowrap;
+}
+#tellBtn:hover {
+  background: #6a7179;
+}
+#tellBtn:disabled {
+  background: #c9bfb2;
+  cursor: not-allowed;
+}
+#todo:disabled {
+  background: #f5f0ea;
+  color: #8a837a;
+}
+.idle { transform-box: fill-box; }
+.catbob { animation: bob 2.8s ease-in-out infinite; transform-origin: 50% 50%; }
+.eyes { animation: blink 4s ease-in-out infinite; transform-box: fill-box; transform-origin: 50% 50%; }
+.heart { opacity: 0; transform-box: fill-box; transform-origin: 50% 100%; }
+.hopwrap.react { animation: hop 0.6s ease; transform-box: fill-box; transform-origin: 50% 100%; }
+.hopwrap.react .heart { animation: heartUp 0.8s ease forwards; }
+@keyframes bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+@keyframes blink { 0%, 92%, 100% { transform: scaleY(1); } 96% { transform: scaleY(0.1); } }
+@keyframes hop { 0% { transform: translateY(0) scale(1, 1); } 30% { transform: translateY(-20px) scale(0.94, 1.06); } 60% { transform: translateY(0) scale(1.08, 0.92); } 100% { transform: translateY(0) scale(1, 1); } }
+@keyframes heartUp { 0% { opacity: 0; transform: translateY(0) scale(0.6); } 25% { opacity: 1; } 100% { opacity: 0; transform: translateY(-40px) scale(1); } }
+</style>
+</head>
+<body>
+<div class="header-wrap">
+  <div class="top-bar">
+    <p id="praiseCount">今天被夸 0 次</p>
+    <button type="button" id="retestBtn">重新测试</button>
+  </div>
+  <div class="api-row">
+    <input type="text" id="apiKeyInput" placeholder="粘贴 DeepSeek API Key" autocomplete="off">
+    <button type="button" id="apiKeySave">保存</button>
+    <button type="button" id="apiKeyClear">清除</button>
+    <span id="apiKeyStatus"></span>
+  </div>
+</div>
+<div class="main">
+  <div id="bubble"></div>
+  <div class="stage">
+    <div class="tilt">
+      <svg viewBox="0 0 200 220" width="100%" height="100%" aria-label="灰色英短猫">
+        <g class="hopwrap">
+          <g class="heart"><path d="M0,2 C-2,-2 -8,-1 -8,3 C-8,7 -2,9 0,12 C2,9 8,7 8,3 C8,-1 2,-2 0,2 Z" transform="translate(100,40) scale(1.3)" fill="#FF7A9A"/></g>
+          <g class="idle catbob">
+            <path d="M150,168 q34,-4 26,-40 q-6,24 -28,28 Z" fill="#A9AFB6" stroke="#7E858D" stroke-width="3"/>
+            <ellipse cx="100" cy="172" rx="48" ry="34" fill="#A9AFB6" stroke="#7E858D" stroke-width="3"/>
+            <ellipse cx="80" cy="196" rx="11" ry="7" fill="#A9AFB6" stroke="#7E858D" stroke-width="2.5"/>
+            <ellipse cx="120" cy="196" rx="11" ry="7" fill="#A9AFB6" stroke="#7E858D" stroke-width="2.5"/>
+            <path d="M58,60 q-8,-26 16,-30 q-2,16 6,26 Z" fill="#A9AFB6" stroke="#7E858D" stroke-width="3"/>
+            <path d="M142,60 q8,-26 -16,-30 q2,16 -6,26 Z" fill="#A9AFB6" stroke="#7E858D" stroke-width="3"/>
+            <path d="M64,52 q-4,-13 10,-16 q-1,8 2,13 Z" fill="#C9A9AC"/>
+            <path d="M136,52 q4,-13 -10,-16 q1,8 -2,13 Z" fill="#C9A9AC"/>
+            <ellipse cx="100" cy="108" rx="58" ry="52" fill="#A9AFB6" stroke="#7E858D" stroke-width="3"/>
+            <ellipse cx="66" cy="126" rx="20" ry="17" fill="#A9AFB6"/>
+            <ellipse cx="134" cy="126" rx="20" ry="17" fill="#A9AFB6"/>
+            <path d="M100,116 l-6,-5 h12 Z" fill="#C98B8B"/>
+            <path d="M100,112 v5" stroke="#7E858D" stroke-width="2" stroke-linecap="round"/>
+            <path d="M100,121 q-7,7 -13,3 M100,121 q7,7 13,3" fill="none" stroke="#7E858D" stroke-width="2" stroke-linecap="round"/>
+            <path d="M72,114 l-22,-5 M72,120 l-22,1 M128,114 l22,-5 M128,120 l22,1" stroke="#C7CCD1" stroke-width="1.5" stroke-linecap="round"/>
+            <g class="eyes" style="animation-delay:1.5s">
+              <circle cx="78" cy="104" r="13" fill="#E2A93C"/>
+              <circle cx="122" cy="104" r="13" fill="#E2A93C"/>
+              <circle cx="78" cy="104" r="6.5" fill="#3A2E1A"/>
+              <circle cx="122" cy="104" r="6.5" fill="#3A2E1A"/>
+              <circle cx="81" cy="100" r="2.6" fill="#fff"/>
+              <circle cx="125" cy="100" r="2.6" fill="#fff"/>
+            </g>
+          </g>
+        </g>
+      </svg>
+    </div>
+  </div>
+  <div class="input-row">
+    <input type="text" id="todo" placeholder="你在做 / 做完了什么？" maxlength="80">
+    <button type="button" id="tellBtn">告诉它</button>
+  </div>
+</div>
+<div id="quizOverlay">
+  <div class="quiz-card">
+    <h2 class="quiz-title">先认识一下你</h2>
+    <p class="quiz-hint">5 道小题，帮它找到适合夸你的方式</p>
+    <div id="quizBody"></div>
+    <button type="button" id="quizConfirm" disabled>确认</button>
+  </div>
+</div>
+<script>
+(function () {
+  var frames = [
+    "「{X}」——这事你是真去做了，光开始就比一堆人强。",
+    "把「{X}」做掉了，别小看，今天的你比昨天往前挪了一步。",
+    "「{X}」？看见了，这就是踏实过日子的样子。",
+    "刚才那句「{X}」我记下了。一步一步来，你在走，这就够。",
+    "「{X}」，做完这件，今天就没白过。",
+    "能坐下来做「{X}」的人不多，你是其中一个。",
+    "「{X}」——慢慢来没关系，关键是你没停。",
+    "记住「{X}」这一下：你又往前推了一点点。"
+  ];
+
+  var profileFrames = {
+    温柔: [
+      "「{X}」——你做到了，我真的替你高兴。",
+      "把「{X}」做了，这件事你内心知道它不容易，对吗？就是这样。",
+      "「{X}」，你很努力，我看见了。",
+      "能做到「{X}」，说明你比你以为的要强一些。",
+      "「{X}」做完了。慢慢来，你一直都在。",
+      "记住「{X}」这一刻，这是你给自己的。"
+    ],
+    挑战: [
+      "「{X}」——完成了，下一个呢？",
+      "「{X}」，做到了。这就是应该有的样子，继续。",
+      "你说「{X}」，然后你去做了，这就是区别所在。",
+      "「{X}」，收。别停，还有事要干。",
+      "把「{X}」拿下了。进度+1，继续推。",
+      "「{X}」这关过了，你的标准在提高，这是好事。"
+    ],
+    幽默: [
+      "「{X}」？就这？（夸张地）你也太厉害了吧！",
+      "做了「{X}」，你已经赢过了今天没动的那个版本的你。",
+      "「{X}」这件事，你：做了。别人：嗯？啥？还没开始。",
+      "「{X}」，好嘞，今日成就解锁，记一笔。",
+      "你刚做的是「{X}」，我决定颁你一个奖，奖品是：继续。",
+      "「{X}」完成！（我也不知道为什么要这么激动，但就是高兴）"
+    ],
+    真诚: [
+      "「{X}」，做到了。",
+      "「{X}」，这一步你走了，不用多说。",
+      "把「{X}」完成了，这是真的。",
+      "「{X}」——好。",
+      "「{X}」，做了就是做了，这件事是你的。",
+      "「{X}」，一步一步来，你没停。"
+    ]
+  };
+
+  var questions = [
+    {
+      q: "遇到很难的事终于做完了，你最想听到的是？",
+      options: [
+        { text: "你真的很棒，我知道这对你来说不容易。", trait: "温柔" },
+        { text: "完成了，下一个目标呢？", trait: "挑战" },
+        { text: "哈，你还担心来着，看吧！", trait: "幽默" },
+        { text: "做到了。", trait: "真诚" }
+      ]
+    },
+    {
+      q: "你比较喜欢别人怎么鼓励你？",
+      options: [
+        { text: "细说你哪里做得好，说得很具体", trait: "温柔" },
+        { text: "告诉你下一步可以更好", trait: "挑战" },
+        { text: "说个好笑的比喻让你轻松", trait: "幽默" },
+        { text: "简单一句，不用多说", trait: "真诚" }
+      ]
+    },
+    {
+      q: "状态很差、啥都不想做时，什么最有用？",
+      options: [
+        { text: "有人温柔地说「没事，慢慢来」", trait: "温柔" },
+        { text: "告诉自己「撑过这段就好了」", trait: "挑战" },
+        { text: "整点搞笑的，笑一下就过了", trait: "幽默" },
+        { text: "安静待着，不说话也是支持", trait: "真诚" }
+      ]
+    },
+    {
+      q: "朋友说你做得好，你最希望是哪种方式？",
+      options: [
+        { text: "表情很真诚地认真说", trait: "温柔" },
+        { text: "顺带给你提个可以进步的地方", trait: "挑战" },
+        { text: "加上一个很可爱的梗", trait: "幽默" },
+        { text: "很平静地说「嗯，不错」", trait: "真诚" }
+      ]
+    },
+    {
+      q: "你觉得好的夸奖应该是？",
+      options: [
+        { text: "让你觉得被看见了，暖暖的", trait: "温柔" },
+        { text: "让你觉得还有劲儿继续干", trait: "挑战" },
+        { text: "让你嘴角忍不住往上", trait: "幽默" },
+        { text: "让你觉得是真话，不是客气", trait: "真诚" }
+      ]
+    }
+  ];
+
+  var lastFrameIdx = -1;
+  var praising = false;
+  var STORAGE_KEY = "praisePet.v1";
+  var PROFILE_KEY = "praisePet.profile";
+  var APIKEY_KEY = "praisePet.apikey";
+  var APIKEY_MASK = "sk-••••••••";
+  var quizAnswers = [];
+
+  var SYSTEM_PROMPTS = {
+    温柔: "你是一只温柔细腻的小宠物陪伴者。用户会告诉你他刚做了什么或正在做什么。请用温柔、真诚、细腻的语气，就他说的这件具体的事夸他一句（1-2句中文）。不要说\"你真棒\"这类空话，要让他感受到自己被真正看见了。只输出夸奖本身，不要任何前缀或解释。",
+    挑战: "你是一只充满能量的小宠物陪伴者，风格直接有力。用户会告诉你他刚做了什么。请就他做的这件具体的事，用干脆、有力、略带挑战感的语气夸他一句（1-2句中文），传达\"做到了，继续往前\"的能量。只输出夸奖本身，不要任何前缀。",
+    幽默: "你是一只俏皮幽默的小宠物陪伴者。用户会告诉你他刚做了什么。请就他说的这件具体的事，用轻松、俏皮、略带夸张的语气夸他一句（1-2句中文），让他嘴角忍不住往上。只输出夸奖本身，不要任何前缀。",
+    真诚: "你是一只安静真诚的小宠物陪伴者。用户会告诉你他刚做了什么。请就他说的这件具体的事，用简洁、平静、真诚的语气夸他一句（1-2句中文），不需要感叹号，就是真话。只输出夸奖本身，不要任何前缀。"
+  };
+
+  var bubble = document.getElementById("bubble");
+  var todo = document.getElementById("todo");
+  var tellBtn = document.getElementById("tellBtn");
+  var praiseCountEl = document.getElementById("praiseCount");
+  var retestBtn = document.getElementById("retestBtn");
+  var apiKeyInput = document.getElementById("apiKeyInput");
+  var apiKeySave = document.getElementById("apiKeySave");
+  var apiKeyClear = document.getElementById("apiKeyClear");
+  var apiKeyStatus = document.getElementById("apiKeyStatus");
+  var quizOverlay = document.getElementById("quizOverlay");
+  var quizBody = document.getElementById("quizBody");
+  var quizConfirm = document.getElementById("quizConfirm");
+  var stage = document.querySelector(".stage");
+  var tilt = stage.querySelector(".tilt");
+  var hop = stage.querySelector(".hopwrap");
+
+  function todayStr() {
+    var d = new Date();
+    var m = d.getMonth() + 1;
+    var day = d.getDate();
+    return d.getFullYear() + "-" + (m < 10 ? "0" : "") + m + "-" + (day < 10 ? "0" : "") + day;
+  }
+
+  function loadCount() {
+    var today = todayStr();
+    try {
+      var raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        var data = JSON.parse(raw);
+        if (data.date === today) return data.count || 0;
+      }
+    } catch (e) {}
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ count: 0, date: today }));
+    return 0;
+  }
+
+  var count = loadCount();
+
+  function updateCountDisplay() {
+    praiseCountEl.textContent = "今天被夸 " + count + " 次";
+  }
+
+  function bumpCount() {
+    count += 1;
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ count: count, date: todayStr() }));
+    updateCountDisplay();
+  }
+
+  function escapeHtml(str) {
+    return str
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  function pickFrame(profile) {
+    var list = frames;
+    if (profile && profileFrames[profile]) {
+      list = profileFrames[profile];
+    }
+    var idx;
+    if (list.length === 1) {
+      idx = 0;
+    } else {
+      do {
+        idx = Math.floor(Math.random() * list.length);
+      } while (idx === lastFrameIdx);
+    }
+    lastFrameIdx = idx;
+    return list[idx];
+  }
+
+  function templatePraise(cleaned, profile, offline) {
+    var safe = escapeHtml(cleaned);
+    var msg = pickFrame(profile).replace("{X}", safe);
+    if (offline) {
+      bubble.innerHTML = msg + '<p class="bubble-offline">（离线模式）</p>';
+    } else {
+      bubble.innerHTML = msg;
+    }
+    bubble.style.display = "block";
+    celebrate();
+    bumpCount();
+  }
+
+  function setPraiseLoading(loading) {
+    tellBtn.disabled = loading;
+    todo.disabled = loading;
+    tellBtn.textContent = loading ? "思考中…" : "告诉它";
+  }
+
+  function initApiKey() {
+    if (localStorage.getItem(APIKEY_KEY)) {
+      apiKeyInput.value = APIKEY_MASK;
+    }
+  }
+
+  apiKeyInput.addEventListener("focus", function () {
+    if (apiKeyInput.value === APIKEY_MASK) {
+      apiKeyInput.value = "";
+    }
+  });
+
+  apiKeyInput.addEventListener("blur", function () {
+    if (!apiKeyInput.value.trim() && localStorage.getItem(APIKEY_KEY)) {
+      apiKeyInput.value = APIKEY_MASK;
+    }
+  });
+
+  apiKeySave.addEventListener("click", function () {
+    var val = apiKeyInput.value.trim();
+    if (!val || val === APIKEY_MASK) {
+      if (localStorage.getItem(APIKEY_KEY)) {
+        apiKeyInput.value = APIKEY_MASK;
+        apiKeyStatus.textContent = "✓ 已保存";
+      }
+      return;
+    }
+    localStorage.setItem(APIKEY_KEY, val);
+    apiKeyInput.value = APIKEY_MASK;
+    apiKeyStatus.textContent = "✓ 已保存";
+  });
+
+  apiKeyClear.addEventListener("click", function () {
+    localStorage.removeItem(APIKEY_KEY);
+    apiKeyInput.value = "";
+    apiKeyStatus.textContent = "";
+  });
+
+  function celebrate() {
+    if (!hop || hop.classList.contains("react")) return;
+    hop.classList.add("react");
+    hop.addEventListener("animationend", function h(e) {
+      if (e.animationName === "hop") {
+        hop.classList.remove("react");
+        hop.removeEventListener("animationend", h);
+      }
+    });
+  }
+
+  async function praise(text, profile) {
+    var cleaned = (text || "").trim();
+    if (!cleaned || praising) return;
+    if (cleaned.length > 80) cleaned = cleaned.slice(0, 80);
+
+    var apiKey = localStorage.getItem(APIKEY_KEY);
+    if (!apiKey) {
+      templatePraise(cleaned, profile, false);
+      return;
+    }
+
+    praising = true;
+    setPraiseLoading(true);
+    bubble.innerHTML = "…";
+    bubble.style.display = "block";
+
+    try {
+      var res = await fetch("https://api.deepseek.com/v1/chat/completions", {
+        method: "POST",
+        headers: {
+          "Authorization": "Bearer " + apiKey,
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          model: "deepseek-chat",
+          max_tokens: 150,
+          messages: [
+            { role: "system", content: SYSTEM_PROMPTS[profile] || SYSTEM_PROMPTS["真诚"] },
+            { role: "user", content: "用户告诉你：" + cleaned }
+          ]
+        })
+      });
+      if (!res.ok) throw new Error("API error");
+      var data = await res.json();
+      if (!data.choices || !data.choices[0] || !data.choices[0].message) {
+        throw new Error("bad response");
+      }
+      var praiseText = data.choices[0].message.content.trim();
+      if (!praiseText) throw new Error("empty response");
+      bubble.innerHTML = escapeHtml(praiseText);
+      bubble.style.display = "block";
+      celebrate();
+      bumpCount();
+    } catch (e) {
+      templatePraise(cleaned, profile, true);
+    } finally {
+      praising = false;
+      setPraiseLoading(false);
+    }
+  }
+
+  function buildQuiz() {
+    quizAnswers = [];
+    quizBody.innerHTML = "";
+    questions.forEach(function (item, qi) {
+      var block = document.createElement("div");
+      block.className = "quiz-q";
+      block.innerHTML =
+        '<p class="quiz-q-num">第 ' + (qi + 1) + ' 题</p>' +
+        '<p class="quiz-q-text">' + item.q + "</p>";
+      var opts = document.createElement("div");
+      opts.className = "quiz-opts";
+      item.options.forEach(function (opt, oi) {
+        var btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "quiz-opt";
+        btn.textContent = opt.text;
+        btn.dataset.qi = qi;
+        btn.dataset.oi = oi;
+        btn.addEventListener("click", function () {
+          quizAnswers[qi] = opt.trait;
+          opts.querySelectorAll(".quiz-opt").forEach(function (el) {
+            el.classList.remove("selected");
+          });
+          btn.classList.add("selected");
+          quizConfirm.disabled = quizAnswers.length < questions.length ||
+            quizAnswers.some(function (a) { return !a; });
+        });
+        opts.appendChild(btn);
+      });
+      block.appendChild(opts);
+      quizBody.appendChild(block);
+    });
+    quizConfirm.disabled = true;
+  }
+
+  function showQuiz() {
+    buildQuiz();
+    quizOverlay.classList.add("show");
+    retestBtn.style.display = "none";
+  }
+
+  function hideQuiz() {
+    quizOverlay.classList.remove("show");
+    retestBtn.style.display = "block";
+  }
+
+  function submitQuiz() {
+    var scores = { 温柔: 0, 挑战: 0, 幽默: 0, 真诚: 0 };
+    quizAnswers.forEach(function (trait) {
+      if (scores.hasOwnProperty(trait)) scores[trait] += 1;
+    });
+    var winner = Object.entries(scores).sort(function (a, b) {
+      return b[1] - a[1];
+    })[0][0];
+    localStorage.setItem(PROFILE_KEY, winner);
+    lastFrameIdx = -1;
+    hideQuiz();
+    updateCountDisplay();
+  }
+
+  function initProfile() {
+    var profile = localStorage.getItem(PROFILE_KEY);
+    if (profile) {
+      hideQuiz();
+    } else {
+      showQuiz();
+    }
+  }
+
+  quizConfirm.addEventListener("click", submitQuiz);
+
+  retestBtn.addEventListener("click", function () {
+    localStorage.removeItem(PROFILE_KEY);
+    lastFrameIdx = -1;
+    showQuiz();
+  });
+
+  tellBtn.addEventListener("click", function () {
+    var val = todo.value;
+    todo.value = "";
+    praise(val, localStorage.getItem(PROFILE_KEY));
+    todo.focus();
+  });
+
+  todo.addEventListener("keydown", function (e) {
+    if (e.key === "Enter") {
+      var val = todo.value;
+      todo.value = "";
+      praise(val, localStorage.getItem(PROFILE_KEY));
+    }
+  });
+
+  stage.addEventListener("pointermove", function (e) {
+    var r = stage.getBoundingClientRect();
+    var x = (e.clientX - r.left) / r.width - 0.5;
+    var y = (e.clientY - r.top) / r.height - 0.5;
+    tilt.style.transition = "transform .08s linear";
+    tilt.style.transform = "rotateY(" + (x * 34) + "deg) rotateX(" + (-y * 30) + "deg) translateZ(16px)";
+  });
+
+  stage.addEventListener("pointerleave", function () {
+    tilt.style.transition = "transform .5s ease";
+    tilt.style.transform = "rotateY(0deg) rotateX(0deg) translateZ(0)";
+  });
+
+  stage.addEventListener("click", function () {
+    celebrate();
+  });
+
+  updateCountDisplay();
+  initApiKey();
+  initProfile();
+})();
+</script>
+</body>
+</html>
